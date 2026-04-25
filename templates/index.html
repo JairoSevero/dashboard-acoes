@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard de Ações 2025</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <style>
+    body { background-color: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+    .navbar { background: linear-gradient(135deg, #003087 0%, #009c3b 100%); }
+    .card-metrica { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .card-grafico { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .badge-positivo { background-color: #198754; }
+    .badge-negativo { background-color: #dc3545; }
+    .retorno-positivo { color: #198754; font-weight: 600; }
+    .retorno-negativo { color: #dc3545; font-weight: 600; }
+    .acao-titulo { font-size: 1.1rem; font-weight: 700; }
+    #loading { display: none; }
+    .spinner-overlay {
+      position: fixed; inset: 0;
+      background: rgba(255,255,255,0.8);
+      z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="loading" class="spinner-overlay">
+  <div class="spinner-border text-primary" role="status" style="width:3rem;height:3rem;"></div>
+  <p class="text-secondary">Carregando dados...</p>
+</div>
+
+<nav class="navbar navbar-dark px-4 py-3">
+  <span class="navbar-brand fw-bold fs-5">Dashboard de Ações Brasileiras 2025</span>
+  <button class="btn btn-outline-light btn-sm" onclick="atualizar()">Atualizar dados</button>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+
+  <!-- Cards de métricas -->
+  <div class="row g-3 mb-4" id="cards-metricas">
+    <!-- preenchido por JS -->
+  </div>
+
+  <!-- Gráfico de Cotação -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card card-grafico p-3">
+        <div id="graf-cotacao" style="height:400px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance e Retorno Mensal -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-8">
+      <div class="card card-grafico p-3 h-100">
+        <div id="graf-performance" style="height:380px;"></div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card card-grafico p-3 h-100">
+        <div id="graf-volatilidade" style="height:380px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Retorno Mensal -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card card-grafico p-3">
+        <div id="graf-retorno-mensal" style="height:380px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="text-muted text-center small">
+    Dados obtidos via Yahoo Finance (yfinance). Atualizado automaticamente uma vez por dia.
+  </p>
+</div>
+
+<script>
+const CORES = {
+  "Petrobras": "#009c3b",
+  "Itaú": "#003087",
+  "Vale": "#0078d7",
+};
+
+function mostrarLoading(v) {
+  document.getElementById("loading").style.display = v ? "flex" : "none";
+}
+
+function renderCards(metricas) {
+  const container = document.getElementById("cards-metricas");
+  container.innerHTML = "";
+  for (const [nome, d] of Object.entries(metricas)) {
+    const cor = CORES[nome] || "#444";
+    const retTotalCls = d.retorno_total >= 0 ? "retorno-positivo" : "retorno-negativo";
+    const retDiaCls = d.retorno_diario >= 0 ? "retorno-positivo" : "retorno-negativo";
+    const sinal = d.retorno_total >= 0 ? "+" : "";
+    const sinalDia = d.retorno_diario >= 0 ? "+" : "";
+    container.innerHTML += `
+      <div class="col-md-4">
+        <div class="card card-metrica p-3" style="border-left: 5px solid ${cor};">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="acao-titulo">${nome}</span>
+            <span class="text-muted small">${nome === 'Petrobras' ? 'PETR4' : nome === 'Itaú' ? 'ITUB4' : 'VALE3'}</span>
+          </div>
+          <div class="fs-4 fw-bold mb-1">R$ ${d.preco_atual.toFixed(2)}</div>
+          <div class="mb-1 small">
+            Hoje: <span class="${retDiaCls}">${sinalDia}${d.retorno_diario.toFixed(2)}%</span>
+          </div>
+          <hr class="my-2"/>
+          <div class="row text-center small">
+            <div class="col-4">
+              <div class="text-muted">Retorno 2025</div>
+              <div class="${retTotalCls}">${sinal}${d.retorno_total.toFixed(2)}%</div>
+            </div>
+            <div class="col-4">
+              <div class="text-muted">Máxima</div>
+              <div>R$ ${d.maxima.toFixed(2)}</div>
+            </div>
+            <div class="col-4">
+              <div class="text-muted">Mínima</div>
+              <div>R$ ${d.minima.toFixed(2)}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+}
+
+function renderGraficos(graficos) {
+  const config = { responsive: true, displaylogo: false, locale: 'pt-BR' };
+  Plotly.newPlot("graf-cotacao", graficos.cotacao.data, graficos.cotacao.layout, config);
+  Plotly.newPlot("graf-performance", graficos.performance.data, graficos.performance.layout, config);
+  Plotly.newPlot("graf-retorno-mensal", graficos.retorno_mensal.data, graficos.retorno_mensal.layout, config);
+  Plotly.newPlot("graf-volatilidade", graficos.volatilidade.data, graficos.volatilidade.layout, config);
+}
+
+async function carregarDados(url = "/api/dados") {
+  mostrarLoading(true);
+  try {
+    const res = await fetch(url);
+    const json = await res.json();
+    renderCards(json.metricas);
+    renderGraficos(json.graficos);
+  } catch (e) {
+    alert("Erro ao carregar dados: " + e.message);
+  } finally {
+    mostrarLoading(false);
+  }
+}
+
+function atualizar() {
+  carregarDados("/api/atualizar");
+}
+
+carregarDados();
+</script>
+</body>
+</html>
