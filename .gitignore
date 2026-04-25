@@ -1,0 +1,8 @@
+data/cache.pkl
+__pycache__/
+*.pyc
+*.pyo
+flask.log
+flask_err.log
+*.egg-info/
+.env
