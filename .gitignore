@@ -6,3 +6,4 @@ flask.log
 flask_err.log
 *.egg-info/
 .env
+.claude/settings.local.json

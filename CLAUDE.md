@@ -43,3 +43,32 @@ The app is a Flask server that fetches stock data, computes metrics, and returns
 ## yfinance column format
 
 `yfinance` returns a MultiIndex DataFrame with columns as `(Price, Ticker)` tuples. The fetcher handles this by checking for `("Close", ticker)` before falling back to `df["Close"]`.
+
+## GitHub repository
+
+Remote: `https://github.com/JairoSevero/dashboard-acoes`
+
+GitHub CLI is installed at `C:\Users\Jairo\gh-cli\bin\gh.exe` (not on PATH — use full path). To authenticate:
+
+```powershell
+C:\Users\Jairo\gh-cli\bin\gh.exe auth login
+# Choose: GitHub.com → HTTPS → Login with a web browser
+```
+
+To create the remote and push for the first time (run once after `gh auth login`):
+
+```powershell
+$gh = "C:\Users\Jairo\gh-cli\bin\gh.exe"
+Set-Location "C:\IA\Testes\dashboard-acoes"
+& $gh repo create dashboard-acoes --public --source . --remote origin --push
+```
+
+## Auto-push on file changes
+
+Every time Claude edits a file (`Write` or `Edit` tool), the hook in [.claude/settings.json](.claude/settings.json) runs [scripts/auto_push.ps1](scripts/auto_push.ps1) asynchronously. The script:
+
+1. Checks `git status` — exits if nothing changed
+2. Runs `git add -A` + `git commit` with a timestamp message
+3. Runs `git push origin master`
+
+The hook fires automatically — no manual commit is needed after edits. To disable temporarily, remove or comment out the `PostToolUse` entry in `.claude/settings.json`.
